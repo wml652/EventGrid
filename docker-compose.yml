@@ -1,0 +1,65 @@
+name: eventgrid
+
+x-postgres: &postgres
+  build: ./infra/postgres
+  image: eventgrid-postgres:16
+  environment:
+    POSTGRES_USER: postgres
+    POSTGRES_PASSWORD: eventgrid
+    POSTGRES_DB: eventgrid
+  healthcheck:
+    test: ["CMD-SHELL", "pg_isready -U postgres -d eventgrid"]
+    interval: 5s
+    timeout: 3s
+    retries: 30
+  restart: unless-stopped
+  shm_size: 256mb
+
+services:
+  coordinator:
+    <<: *postgres
+    command: ["postgres", "-c", "config_file=/etc/eventgrid/postgresql.coordinator.conf"]
+    ports: ["5432:5432"]
+    volumes: ["coordinator_data:/var/lib/postgresql/data"]
+
+  shard_intl:
+    <<: *postgres
+    command: ["postgres", "-c", "config_file=/etc/eventgrid/postgresql.shard.conf"]
+    ports: ["5433:5432"]
+    volumes: ["shard_intl_data:/var/lib/postgresql/data"]
+
+  shard_apac_mena:
+    <<: *postgres
+    command: ["postgres", "-c", "config_file=/etc/eventgrid/postgresql.shard.conf"]
+    ports: ["5434:5432"]
+    volumes: ["shard_apac_mena_data:/var/lib/postgresql/data"]
+
+  read_replica:
+    <<: *postgres
+    user: postgres
+    entrypoint: ["/usr/local/bin/replica-entrypoint.sh"]
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: eventgrid
+      POSTGRES_DB: eventgrid
+      PRIMARY_HOST: shard_apac_mena
+      PRIMARY_PORT: "5432"
+      REPLICATION_SLOT: replica_slot
+    depends_on:
+      shard_apac_mena:
+        condition: service_healthy
+    ports: ["5435:5432"]
+    volumes: ["read_replica_data:/var/lib/postgresql/data"]
+
+  single_node_baseline:
+    <<: *postgres
+    command: ["postgres", "-c", "config_file=/etc/eventgrid/postgresql.baseline.conf"]
+    ports: ["5436:5432"]
+    volumes: ["baseline_data:/var/lib/postgresql/data"]
+
+volumes:
+  coordinator_data:
+  shard_intl_data:
+  shard_apac_mena_data:
+  read_replica_data:
+  baseline_data:
