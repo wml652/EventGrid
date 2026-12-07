@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EventGrid Console</title>
+<style>
+:root {
+  --bg: #f6f7f9; --panel: #ffffff; --ink: #14171c; --muted: #5d6573; --line: #e2e5ea;
+  --accent: #2f6fde; --intl: #2f6fde; --apac: #c2410c; --ok: #15803d; --warn: #b45309; --bad: #b91c1c;
+  --code: #f1f3f6; --chip: #eef2f8;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #0f1216; --panel: #171b21; --ink: #e7eaee; --muted: #98a1ae; --line: #262c35;
+    --accent: #6ea0ff; --intl: #6ea0ff; --apac: #fb923c; --ok: #4ade80; --warn: #fbbf24; --bad: #f87171;
+    --code: #11151a; --chip: #1f2630; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+header { display: flex; align-items: baseline; gap: 16px; padding: 18px 24px; border-bottom: 1px solid var(--line); background: var(--panel); flex-wrap: wrap; }
+header h1 { margin: 0; font-size: 18px; letter-spacing: .2px; }
+header .sub { color: var(--muted); }
+header .status { margin-left: auto; font-weight: 600; }
+main { display: grid; grid-template-columns: repeat(12, 1fr); gap: 16px; padding: 16px 24px 40px; max-width: 1500px; margin: 0 auto; }
+section { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px; min-width: 0; }
+section h2 { margin: 0 0 12px; font-size: 13px; text-transform: uppercase; letter-spacing: .6px; color: var(--muted); }
+.span-12 { grid-column: span 12; } .span-8 { grid-column: span 8; } .span-4 { grid-column: span 4; } .span-6 { grid-column: span 6; }
+@media (max-width: 1000px) { .span-8, .span-4, .span-6 { grid-column: span 12; } main { padding: 12px 16px; } }
+.nodes { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; }
+.node { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; }
+.node .name { font-weight: 600; display: flex; justify-content: space-between; gap: 8px; }
+.node .role { color: var(--muted); font-size: 12px; margin: 2px 0 6px; }
+.node .kv { font-size: 12px; color: var(--muted); }
+.dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: middle; }
+.up { background: var(--ok); } .down { background: var(--bad); } .degraded { background: var(--warn); }
+form.filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; align-items: end; }
+label { display: flex; flex-direction: column; font-size: 12px; color: var(--muted); gap: 3px; }
+input, select, button { font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; }
+button { background: var(--accent); color: #fff; border: none; cursor: pointer; font-weight: 600; }
+button.ghost { background: transparent; color: var(--accent); border: 1px solid var(--line); }
+.chips { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0; }
+.chip { background: var(--chip); border-radius: 999px; padding: 2px 10px; font-size: 12px; }
+.chip.scanned { outline: 2px solid var(--ok); }
+.chip.pruned { opacity: .55; text-decoration: line-through; }
+pre { background: var(--code); border: 1px solid var(--line); border-radius: 6px; padding: 10px; overflow: auto; font-size: 12px; max-height: 260px; margin: 6px 0 0; white-space: pre-wrap; word-break: break-word; }
+.table-wrap { overflow: auto; max-height: 420px; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+td.title { white-space: normal; min-width: 220px; }
+th { color: var(--muted); font-weight: 600; position: sticky; top: 0; background: var(--panel); }
+tr.pick { cursor: pointer; } tr.pick:hover { background: var(--chip); }
+.region { font-weight: 600; font-size: 12px; }
+.region.INTL { color: var(--intl); } .region.APAC_MENA { color: var(--apac); }
+.bars { display: flex; flex-direction: column; gap: 6px; }
+.bar { display: grid; grid-template-columns: 130px 1fr 52px; gap: 8px; align-items: center; font-size: 12px; }
+.bar .track { display: flex; height: 12px; border-radius: 3px; overflow: hidden; background: var(--chip); }
+.bar .i { background: var(--intl); } .bar .a { background: var(--apac); }
+.legend { font-size: 12px; color: var(--muted); margin-bottom: 8px; }
+.legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
+.legend .li::before { background: var(--intl); } .legend .la::before { background: var(--apac); }
+.muted { color: var(--muted); }
+.result { margin-top: 10px; }
+.ok-text { color: var(--ok); } .bad-text { color: var(--bad); } .warn-text { color: var(--warn); }
+</style>
+</head>
+<body>
+<header>
+  <h1>EventGrid</h1>
+  <span class="sub">Sharded PostgreSQL · LIST(region) → HASH(event_id) · postgres_fdw · 2PC · WAL replica</span>
+  <span class="status" id="cluster-status">…</span>
+</header>
+<main>
+  <section class="span-12">
+    <h2>Cluster nodes</h2>
+    <div class="nodes" id="nodes"></div>
+  </section>
+
+  <section class="span-8">
+    <h2>Query router &amp; partition pruning</h2>
+    <form class="filters" id="filters">
+      <label>Region<select name="region_group"><option value="">all shards</option><option>INTL</option><option>APAC_MENA</option></select></label>
+      <label>Type<select name="event_type"><option value="">any</option><option>hackathon</option><option>conference</option><option>meetup</option><option>workshop</option><option>summit</option><option>bootcamp</option><option>datathon</option><option>webinar</option></select></label>
+      <label>Tag<input name="tag" placeholder="e.g. rust" size="10"></label>
+      <label>Search<input name="q" placeholder="title contains…" size="14"></label>
+      <label>Source<select name="source"><option value="coordinator">coordinator</option><option value="replica">read_replica</option></select></label>
+      <label>Analyze<select name="analyze"><option value="false">EXPLAIN</option><option value="true">EXPLAIN ANALYZE</option></select></label>
+      <button type="submit">Run query</button>
+    </form>
+    <div id="plan"></div>
+    <div class="table-wrap"><table id="events"></table></div>
+  </section>
+
+  <section class="span-4">
+    <h2>Trending tags (cross-shard GROUP BY)</h2>
+    <div class="legend"><span class="li">INTL</span> &nbsp; <span class="la">APAC_MENA</span></div>
+    <div class="bars" id="tags"></div>
+    <div id="tags-plan" class="muted" style="margin-top:8px;font-size:12px"></div>
+  </section>
+
+  <section class="span-6">
+    <h2>Two-phase commit region transfer</h2>
+    <p class="muted" style="margin-top:0">Click a row in the query results to pick an event, then move it between shards atomically.</p>
+    <form class="filters" id="transfer">
+      <label>Event ID<input name="event_id" size="38" required></label>
+      <label>Target<select name="target_region"><option>APAC_MENA</option><option>INTL</option></select></label>
+      <label>Fault injection<select name="simulate_failure"><option value="">none</option><option value="before_prepare">before_prepare</option><option value="after_prepare_source">after_prepare_source</option><option value="after_prepare_all">after_prepare_all</option><option value="after_decision">after_decision (in-doubt)</option></select></label>
+      <button type="submit">Transfer</button>
+      <button type="button" class="ghost" id="recover">Recover in-doubt</button>
+    </form>
+    <pre id="transfer-result">No transfer yet.</pre>
+  </section>
+
+  <section class="span-6">
+    <h2>Scrape audit log</h2>
+    <div class="table-wrap"><table id="audit"></table></div>
+  </section>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (v) => String(v ?? "").replace(/[&<>"]/g, (c) => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+const fmtDate = (v) => v ? new Date(v).toISOString().slice(0, 10) : "";
+
+async function getJSON(url, opts) {
+  const res = await fetch(url, opts);
+  const body = await res.json().catch(() => ({}));
+  return { ok: res.ok, status: res.status, body };
+}
+
+async function loadHealth() {
+  const { body } = await getJSON("/cluster/health");
+  const s = $("cluster-status");
+  s.textContent = `${body.status ?? "unknown"} · ${body.nodes_up ?? 0}/${body.nodes_total ?? 5} nodes`;
+  s.className = "status " + (body.status === "healthy" ? "ok-text" : body.status === "degraded" ? "warn-text" : "bad-text");
+  $("nodes").innerHTML = (body.nodes || []).map((n) => {
+    const rows = n.rows ? Object.entries(n.rows).map(([k, v]) => `${k}: ${v.toLocaleString()}`).join(" · ") : "";
+    const rep = (n.replication || []).map((r) => `WAL → ${esc(r.application_name)} ${esc(r.state)} · lag ${r.lag_bytes ?? 0} B`).join("<br>");
+    const sb = n.standby ? `replay age ${n.standby.replay_age_s == null ? "n/a" : n.standby.replay_age_s.toFixed(1) + "s"}` : "";
+    const subs = (n.subscriptions || []).map((x) => `${esc(x.subname)} ${x.active ? "active" : "idle"}`).join(", ");
+    return `<div class="node"><div class="name"><span><span class="dot ${esc(n.status)}"></span>${esc(n.node)}</span><span class="muted">:${n.port}</span></div>
+      <div class="role">${esc(n.role)}</div>
+      <div class="kv">${n.status === "up" ? `PG ${esc(n.version)} · ${n.in_recovery ? "standby" : "primary"} · ${n.latency_ms} ms` : esc(n.error || n.status)}</div>
+      ${rows ? `<div class="kv">${rows}</div>` : ""}${rep ? `<div class="kv">${rep}</div>` : ""}${sb ? `<div class="kv">${sb}</div>` : ""}${subs ? `<div class="kv">logical: ${subs}</div>` : ""}</div>`;
+  }).join("");
+  const logs = body.scrape_audit_logs || [];
+  $("audit").innerHTML = `<tr><th>When</th><th>Target</th><th>Fetched</th><th>Merged</th><th>Routing ms</th><th>INTL</th><th>APAC</th><th>Status</th></tr>` +
+    logs.map((l) => `<tr><td>${esc(String(l.executed_at).slice(0, 19).replace("T", " "))}</td><td>${esc(l.target_domain)}</td><td>${l.records_fetched}</td><td>${l.duplicates_merged}</td><td>${Number(l.shard_routing_ms).toFixed(1)}</td><td>${l.rows_intl}</td><td>${l.rows_apac_mena}</td><td>${esc(l.status)}</td></tr>`).join("");
+}
+
+function renderPlan(summary, sql) {
+  if (!summary) { $("plan").innerHTML = ""; return; }
+  const shards = ["shard_intl", "shard_apac_mena"];
+  const chips = summary.shards_scanned && summary.shards_scanned[0] === "read_replica"
+    ? `<span class="chip scanned">read_replica</span>`
+    : shards.map((s) => `<span class="chip ${summary.shards_scanned.includes(s) ? "scanned" : "pruned"}">${s}</span>`).join("");
+  const timing = summary.execution_ms != null ? ` · executed in ${summary.execution_ms.toFixed(2)} ms (planning ${summary.planning_ms.toFixed(2)} ms)` : "";
+  $("plan").innerHTML = `<div class="chips">${chips}</div>
+    <div class="muted" style="font-size:12px">top node: ${esc(summary.top_node || "")}${timing}</div>
+    <pre>${esc(sql)}\n\n${(summary.remote_sql || []).map((r, i) => `-- remote #${i + 1}\n${r}`).map(esc).join("\n\n")}</pre>`;
+}
+
+async function runQuery(ev) {
+  if (ev) ev.preventDefault();
+  const fd = new FormData($("filters"));
+  const params = new URLSearchParams();
+  for (const [k, v] of fd.entries()) if (v) params.set(k, v);
+  if (params.get("source") === "replica" && !params.get("region_group")) params.set("region_group", "APAC_MENA");
+  params.set("limit", "50");
+  const { ok, body } = await getJSON("/events?" + params);
+  if (!ok) { $("plan").innerHTML = `<pre class="bad-text">${esc(body.detail || "query failed")}</pre>`; $("events").innerHTML = ""; return; }
+  renderPlan(body.query_plan_summary, body.sql);
+  $("events").innerHTML = `<tr><th>Start</th><th>Region</th><th>Title</th><th>Type</th><th>Platform</th><th>Location</th></tr>` +
+    body.events.map((e) => `<tr class="pick" data-id="${esc(e.event_id)}" data-region="${esc(e.region_group)}"><td>${fmtDate(e.start_at)}</td><td class="region ${esc(e.region_group)}">${esc(e.region_group)}</td><td class="title">${esc(e.title)}</td><td>${esc(e.event_type)}</td><td>${esc(e.platform_code)}</td><td>${esc(e.city || "")}${e.country ? ", " + esc(e.country) : ""}</td></tr>`).join("");
+  document.querySelectorAll("tr.pick").forEach((tr) => tr.addEventListener("click", () => {
+    const f = $("transfer");
+    f.event_id.value = tr.dataset.id;
+    f.target_region.value = tr.dataset.region === "INTL" ? "APAC_MENA" : "INTL";
+  }));
+}
+
+async function loadTags() {
+  const { body } = await getJSON("/analytics/trending-tags?limit=14");
+  const tags = body.tags || [];
+  const max = Math.max(1, ...tags.map((t) => t.events));
+  $("tags").innerHTML = tags.map((t) => `<div class="bar"><span>${esc(t.tag)}</span><div class="track" title="INTL ${t.intl} · APAC_MENA ${t.apac_mena}"><div class="i" style="width:${(t.intl / max) * 100}%"></div><div class="a" style="width:${(t.apac_mena / max) * 100}%"></div></div><span>${t.events.toLocaleString()}</span></div>`).join("");
+  const s = body.query_plan_summary;
+  if (s) $("tags-plan").textContent = `scanned: ${s.shards_scanned.join(", ")} · remote queries: ${s.remote_sql.length}`;
+}
+
+$("filters").addEventListener("submit", runQuery);
+$("transfer").addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  const fd = new FormData(ev.target);
+  const payload = { event_id: fd.get("event_id"), target_region: fd.get("target_region") };
+  if (fd.get("simulate_failure")) payload.simulate_failure = fd.get("simulate_failure");
+  const { status, body } = await getJSON("/events/transfer-region", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+  $("transfer-result").textContent = `HTTP ${status}\n` + JSON.stringify(body, null, 2);
+  loadHealth(); loadTags();
+});
+$("recover").addEventListener("click", async () => {
+  const { status, body } = await getJSON("/cluster/recover", { method: "POST" });
+  $("transfer-result").textContent = `HTTP ${status}\n` + JSON.stringify(body, null, 2);
+  loadHealth();
+});
+
+loadHealth(); loadTags(); runQuery();
+setInterval(loadHealth, 10000);
+</script>
+</body>
+</html>
