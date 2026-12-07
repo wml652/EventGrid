@@ -1,0 +1,400 @@
+{
+  "ingestion": {
+    "records": 20000,
+    "trials": [
+      {
+        "count": 20000,
+        "seed": 42,
+        "sharded": {
+          "target_domain": "synthetic.eventgrid.local",
+          "records_fetched": 20000,
+          "inserted": 18352,
+          "duplicates_merged": 1648,
+          "shard_routing_ms": 2316.414,
+          "rows_by_region": {
+            "INTL": 10143,
+            "APAC_MENA": 8209
+          },
+          "audit_id": 8,
+          "seconds": 2.459,
+          "rows_per_sec": 8133.4
+        },
+        "baseline": {
+          "target_domain": "synthetic.eventgrid.local",
+          "records_fetched": 20000,
+          "inserted": 18352,
+          "duplicates_merged": 1648,
+          "shard_routing_ms": 8993.762,
+          "rows_by_region": {
+            "INTL": 10143,
+            "APAC_MENA": 8209
+          },
+          "audit_id": null,
+          "seconds": 9.105,
+          "rows_per_sec": 2196.5
+        },
+        "replica_catchup_ms": 61.818,
+        "trial": 1
+      },
+      {
+        "count": 20000,
+        "seed": 42,
+        "sharded": {
+          "target_domain": "synthetic.eventgrid.local",
+          "records_fetched": 20000,
+          "inserted": 18352,
+          "duplicates_merged": 1648,
+          "shard_routing_ms": 4160.389,
+          "rows_by_region": {
+            "INTL": 10143,
+            "APAC_MENA": 8209
+          },
+          "audit_id": 9,
+          "seconds": 4.222,
+          "rows_per_sec": 4736.7
+        },
+        "baseline": {
+          "target_domain": "synthetic.eventgrid.local",
+          "records_fetched": 20000,
+          "inserted": 18352,
+          "duplicates_merged": 1648,
+          "shard_routing_ms": 7421.596,
+          "rows_by_region": {
+            "INTL": 10143,
+            "APAC_MENA": 8209
+          },
+          "audit_id": null,
+          "seconds": 7.482,
+          "rows_per_sec": 2673.2
+        },
+        "replica_catchup_ms": 64.071,
+        "trial": 2
+      },
+      {
+        "count": 20000,
+        "seed": 42,
+        "sharded": {
+          "target_domain": "synthetic.eventgrid.local",
+          "records_fetched": 20000,
+          "inserted": 18352,
+          "duplicates_merged": 1648,
+          "shard_routing_ms": 4411.846,
+          "rows_by_region": {
+            "INTL": 10143,
+            "APAC_MENA": 8209
+          },
+          "audit_id": 10,
+          "seconds": 4.48,
+          "rows_per_sec": 4463.8
+        },
+        "baseline": {
+          "target_domain": "synthetic.eventgrid.local",
+          "records_fetched": 20000,
+          "inserted": 18352,
+          "duplicates_merged": 1648,
+          "shard_routing_ms": 8201.07,
+          "rows_by_region": {
+            "INTL": 10143,
+            "APAC_MENA": 8209
+          },
+          "audit_id": null,
+          "seconds": 8.293,
+          "rows_per_sec": 2411.7
+        },
+        "replica_catchup_ms": 54.214,
+        "trial": 3
+      }
+    ],
+    "sharded_rows_per_sec_median": 4736.7,
+    "baseline_rows_per_sec_median": 2411.7,
+    "speedup": 1.964,
+    "duplicates_merged": 1648,
+    "inserted": 18352
+  },
+  "environment": {
+    "generated_at": "2026-12-07T19:37:42+00:00",
+    "profile": "native",
+    "postgres_version": "18.6",
+    "python": "3.12.16",
+    "os": "Windows 11",
+    "cpu_count": 12,
+    "row_counts": {
+      "shard_intl": 10634,
+      "shard_apac_mena": 8261,
+      "single_node_baseline": 18895,
+      "read_replica": 8261
+    }
+  },
+  "shard_local": {
+    "iterations": 200,
+    "query": "SELECT event_id, region_group, title, event_type, start_at, country, city\nFROM events\nWHERE region_group = $1\n  AND event_type = $2\n  AND start_at >= $3\n  AND start_at < $4\nORDER BY start_at\nLIMIT 50",
+    "results": {
+      "APAC_MENA": {
+        "sharded_coordinator": {
+          "n": 200,
+          "p50_ms": 2.761,
+          "p95_ms": 3.681,
+          "p99_ms": 4.181,
+          "mean_ms": 2.882,
+          "min_ms": 2.483,
+          "max_ms": 4.298
+        },
+        "shard_direct": {
+          "n": 200,
+          "p50_ms": 0.627,
+          "p95_ms": 0.853,
+          "p99_ms": 0.914,
+          "mean_ms": 0.647,
+          "min_ms": 0.431,
+          "max_ms": 1.052
+        },
+        "baseline": {
+          "n": 200,
+          "p50_ms": 0.799,
+          "p95_ms": 1.3,
+          "p99_ms": 1.501,
+          "mean_ms": 0.881,
+          "min_ms": 0.635,
+          "max_ms": 1.657
+        },
+        "read_replica": {
+          "n": 200,
+          "p50_ms": 0.353,
+          "p95_ms": 0.767,
+          "p99_ms": 0.865,
+          "mean_ms": 0.423,
+          "min_ms": 0.279,
+          "max_ms": 0.982
+        }
+      },
+      "INTL": {
+        "sharded_coordinator": {
+          "n": 200,
+          "p50_ms": 2.583,
+          "p95_ms": 3.543,
+          "p99_ms": 3.814,
+          "mean_ms": 2.738,
+          "min_ms": 2.354,
+          "max_ms": 4.024
+        },
+        "shard_direct": {
+          "n": 200,
+          "p50_ms": 0.586,
+          "p95_ms": 0.861,
+          "p99_ms": 0.936,
+          "mean_ms": 0.648,
+          "min_ms": 0.519,
+          "max_ms": 1.165
+        },
+        "baseline": {
+          "n": 200,
+          "p50_ms": 0.753,
+          "p95_ms": 1.009,
+          "p99_ms": 1.126,
+          "mean_ms": 0.761,
+          "min_ms": 0.564,
+          "max_ms": 1.416
+        }
+      }
+    },
+    "pruning": [
+      {
+        "mode": "plan-time (literal)",
+        "region": "APAC_MENA",
+        "shards_scanned": [
+          "shard_apac_mena"
+        ],
+        "pruned_shard": "shard_intl",
+        "passed": true,
+        "execution_ms": 3.623
+      },
+      {
+        "mode": "plan-time (literal)",
+        "region": "INTL",
+        "shards_scanned": [
+          "shard_intl"
+        ],
+        "pruned_shard": "shard_apac_mena",
+        "passed": true,
+        "execution_ms": 3.04
+      },
+      {
+        "mode": "execution-time (generic plan)",
+        "region": "APAC_MENA",
+        "shards_scanned": [
+          "shard_apac_mena"
+        ],
+        "pruned_shard": "shard_intl",
+        "subplans_removed": 1,
+        "passed": true,
+        "execution_ms": 2.458
+      },
+      {
+        "mode": "execution-time (generic plan)",
+        "region": "INTL",
+        "shards_scanned": [
+          "shard_intl"
+        ],
+        "pruned_shard": "shard_apac_mena",
+        "subplans_removed": 1,
+        "passed": true,
+        "execution_ms": 2.401
+      }
+    ]
+  },
+  "cross_shard": {
+    "iterations": 50,
+    "results": {
+      "group_by_region_type": {
+        "query": "SELECT region_group, event_type, count(*) AS events, min(start_at) AS first_start, max(start_at) AS last_start\nFROM events\nGROUP BY region_group, event_type\nORDER BY region_group, events DESC",
+        "sharded_coordinator": {
+          "n": 50,
+          "p50_ms": 10.03,
+          "p95_ms": 15.941,
+          "p99_ms": 18.067,
+          "mean_ms": 10.938,
+          "min_ms": 9.145,
+          "max_ms": 19.174
+        },
+        "baseline": {
+          "n": 50,
+          "p50_ms": 7.169,
+          "p95_ms": 9.548,
+          "p99_ms": 10.052,
+          "mean_ms": 7.448,
+          "min_ms": 6.09,
+          "max_ms": 10.107
+        },
+        "shards_scanned": [
+          "shard_apac_mena",
+          "shard_intl"
+        ],
+        "remote_sql": [
+          "SELECT region_group, event_type, count(*), min(start_at), max(start_at) FROM public.events GROUP BY 1, 2",
+          "SELECT region_group, event_type, count(*), min(start_at), max(start_at) FROM public.events GROUP BY 1, 2"
+        ]
+      },
+      "trending_tags": {
+        "query": "SELECT tag, sum(n)::bigint AS events\nFROM (\n    SELECT region_group, tag, count(*) AS n\n    FROM event_tags\n    GROUP BY region_group, tag\n) per_shard\nGROUP BY tag\nORDER BY events DESC, tag\nLIMIT 20",
+        "sharded_coordinator": {
+          "n": 50,
+          "p50_ms": 21.008,
+          "p95_ms": 23.222,
+          "p99_ms": 24.766,
+          "mean_ms": 21.321,
+          "min_ms": 19.841,
+          "max_ms": 25.864
+        },
+        "baseline": {
+          "n": 50,
+          "p50_ms": 16.992,
+          "p95_ms": 19.752,
+          "p99_ms": 20.759,
+          "mean_ms": 17.366,
+          "min_ms": 15.885,
+          "max_ms": 21.185
+        },
+        "shards_scanned": [
+          "shard_apac_mena",
+          "shard_intl"
+        ],
+        "remote_sql": [
+          "SELECT region_group, tag, count(*) FROM public.event_tags GROUP BY 1, 2",
+          "SELECT region_group, tag, count(*) FROM public.event_tags GROUP BY 1, 2"
+        ]
+      },
+      "monthly_histogram": {
+        "query": "SELECT region_group, date_trunc('month', start_at AT TIME ZONE 'UTC') AS month, count(*) AS events\nFROM events\nGROUP BY region_group, date_trunc('month', start_at AT TIME ZONE 'UTC')\nORDER BY 1, 2",
+        "sharded_coordinator": {
+          "n": 50,
+          "p50_ms": 45.141,
+          "p95_ms": 47.487,
+          "p99_ms": 48.751,
+          "mean_ms": 45.431,
+          "min_ms": 43.426,
+          "max_ms": 49.568
+        },
+        "baseline": {
+          "n": 50,
+          "p50_ms": 8.499,
+          "p95_ms": 11.009,
+          "p99_ms": 11.25,
+          "mean_ms": 8.723,
+          "min_ms": 7.29,
+          "max_ms": 11.325
+        },
+        "shards_scanned": [
+          "shard_apac_mena",
+          "shard_intl"
+        ],
+        "remote_sql": [
+          "SELECT region_group, start_at FROM public.events",
+          "SELECT region_group, start_at FROM public.events"
+        ]
+      }
+    }
+  },
+  "fault_tolerance": {
+    "stopped_node": "shard_intl",
+    "stop_ms": 1305.336,
+    "restart_ms": 1228.612,
+    "before": {
+      "apac_via_coordinator": {
+        "ok": true,
+        "rows": 50,
+        "ms": 103.75
+      },
+      "intl_via_coordinator": {
+        "ok": true,
+        "rows": 50,
+        "ms": 91.578
+      }
+    },
+    "during_outage": {
+      "apac_via_coordinator": {
+        "ok": true,
+        "rows": 50,
+        "ms": 229.3
+      },
+      "apac_trending_tags": {
+        "ok": true,
+        "rows": 10,
+        "ms": 192.497
+      },
+      "apac_via_read_replica": {
+        "ok": true,
+        "rows": 50,
+        "ms": 74.863
+      },
+      "intl_via_coordinator": {
+        "ok": false,
+        "error": "ClientCannotConnectError: could not connect to server \"shard_intl\"\nDETAIL:  connection to server at \"localhost\" (::1), port 5434 failed: Connection refused (0x0000274D/10061)\n\tIs the server running on that host and accepting TCP/IP connecti",
+        "ms": 4149.888
+      },
+      "global_aggregate_via_coordinator": {
+        "ok": false,
+        "error": "ClientCannotConnectError: could not connect to server \"shard_intl\"\nDETAIL:  connection to server at \"localhost\" (::1), port 5434 failed: Connection refused (0x0000274D/10061)\n\tIs the server running on that host and accepting TCP/IP connecti",
+        "ms": 4209.686
+      }
+    },
+    "after_restart": {
+      "intl_via_coordinator": {
+        "ok": true,
+        "rows": 50,
+        "ms": 125.161
+      },
+      "global_aggregate_via_coordinator": {
+        "ok": true,
+        "rows": 16,
+        "ms": 181.683
+      }
+    },
+    "expectations": {
+      "apac_survives_intl_outage": true,
+      "replica_reads_survive": true,
+      "intl_unavailable_during_outage": true,
+      "intl_recovers_after_restart": true
+    },
+    "passed": true
+  }
+}
