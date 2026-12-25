@@ -62,9 +62,9 @@ LIMIT 20
 """
 
 GROUP_BY_MONTH = """
-SELECT region_group, date_trunc('month', start_at AT TIME ZONE 'UTC') AS month, count(*) AS events
+SELECT region_group, start_month AS month, count(*) AS events
 FROM events
-GROUP BY region_group, date_trunc('month', start_at AT TIME ZONE 'UTC')
+GROUP BY region_group, start_month
 ORDER BY 1, 2
 """
 

@@ -104,6 +104,7 @@ tr.pick { cursor: pointer; } tr.pick:hover { background: var(--chip); }
       <label>Event ID<input name="event_id" size="38" required></label>
       <label>Target<select name="target_region"><option>APAC_MENA</option><option>INTL</option></select></label>
       <label>Fault injection<select name="simulate_failure"><option value="">none</option><option value="before_prepare">before_prepare</option><option value="after_prepare_source">after_prepare_source</option><option value="after_prepare_all">after_prepare_all</option><option value="after_decision">after_decision (in-doubt)</option></select></label>
+      <label>Admin API Key<input type="password" id="admin-key" placeholder="optional" size="16"></label>
       <button type="submit">Transfer</button>
       <button type="button" class="ghost" id="recover">Recover in-doubt</button>
     </form>
@@ -165,6 +166,7 @@ async function runQuery(ev) {
   for (const [k, v] of fd.entries()) if (v) params.set(k, v);
   if (params.get("source") === "replica" && !params.get("region_group")) params.set("region_group", "APAC_MENA");
   params.set("limit", "50");
+  params.set("explain", "true");
   const { ok, body } = await getJSON("/events?" + params);
   if (!ok) { $("plan").innerHTML = `<pre class="bad-text">${esc(body.detail || "query failed")}</pre>`; $("events").innerHTML = ""; return; }
   renderPlan(body.query_plan_summary, body.sql);
@@ -178,12 +180,21 @@ async function runQuery(ev) {
 }
 
 async function loadTags() {
-  const { body } = await getJSON("/analytics/trending-tags?limit=14");
+  const { body } = await getJSON("/analytics/trending-tags?limit=14&explain=true");
   const tags = body.tags || [];
   const max = Math.max(1, ...tags.map((t) => t.events));
   $("tags").innerHTML = tags.map((t) => `<div class="bar"><span>${esc(t.tag)}</span><div class="track" title="INTL ${t.intl} · APAC_MENA ${t.apac_mena}"><div class="i" style="width:${(t.intl / max) * 100}%"></div><div class="a" style="width:${(t.apac_mena / max) * 100}%"></div></div><span>${t.events.toLocaleString()}</span></div>`).join("");
   const s = body.query_plan_summary;
   if (s) $("tags-plan").textContent = `scanned: ${s.shards_scanned.join(", ")} · remote queries: ${s.remote_sql.length}`;
+}
+
+const adminKeyEl = $("admin-key");
+adminKeyEl.value = sessionStorage.getItem("eventgrid_admin_key") || "";
+adminKeyEl.addEventListener("input", () => sessionStorage.setItem("eventgrid_admin_key", adminKeyEl.value));
+function adminHeaders(extra = {}) {
+  const h = { ...extra };
+  if (adminKeyEl.value) h["X-API-Key"] = adminKeyEl.value;
+  return h;
 }
 
 $("filters").addEventListener("submit", runQuery);
@@ -192,12 +203,17 @@ $("transfer").addEventListener("submit", async (ev) => {
   const fd = new FormData(ev.target);
   const payload = { event_id: fd.get("event_id"), target_region: fd.get("target_region") };
   if (fd.get("simulate_failure")) payload.simulate_failure = fd.get("simulate_failure");
-  const { status, body } = await getJSON("/events/transfer-region", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+  const idemKey = (crypto && crypto.randomUUID) ? crypto.randomUUID() : String(Date.now());
+  const { status, body } = await getJSON("/events/transfer-region", {
+    method: "POST",
+    headers: adminHeaders({ "Content-Type": "application/json", "Idempotency-Key": idemKey }),
+    body: JSON.stringify(payload),
+  });
   $("transfer-result").textContent = `HTTP ${status}\n` + JSON.stringify(body, null, 2);
   loadHealth(); loadTags();
 });
 $("recover").addEventListener("click", async () => {
-  const { status, body } = await getJSON("/cluster/recover", { method: "POST" });
+  const { status, body } = await getJSON("/cluster/recover", { method: "POST", headers: adminHeaders() });
   $("transfer-result").textContent = `HTTP ${status}\n` + JSON.stringify(body, null, 2);
   loadHealth();
 });

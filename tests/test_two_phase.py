@@ -6,7 +6,14 @@ import pytest
 
 from src.config import COORDINATOR, REGION_APAC_MENA, REGION_INTL, SHARD_APAC_MENA, SHARD_INTL
 from src.db.pools import connection
-from src.db.two_phase import CoordinatorCrash, SimulatedCrash, TransferError, TwoPhaseCommitManager
+from src.db.two_phase import (
+    CoordinatorCrash,
+    IdempotencyMismatchError,
+    SimulatedCrash,
+    TransferError,
+    TransferInProgressError,
+    TwoPhaseCommitManager,
+)
 from src.scraper.etl import IngestionCoordinator, prepare
 
 
@@ -107,3 +114,51 @@ async def test_max_prepared_transactions_enabled() -> None:
     for node in (COORDINATOR, SHARD_INTL, SHARD_APAC_MENA):
         async with connection(node) as conn:
             assert await conn.fetchval("SHOW max_prepared_transactions") == "64"
+
+
+async def test_pooled_transfer_and_abort_keeps_pool_healthy(cluster, apac_event) -> None:
+    manager = TwoPhaseCommitManager(cluster=cluster)
+    for fail_at in ("before_prepare", "after_prepare_source", "after_prepare_all"):
+        with pytest.raises(SimulatedCrash):
+            await manager.transfer(apac_event, REGION_INTL, fail_at=fail_at)
+    # Pool connections must be clean (not stuck in a transaction) and reusable
+    result = await manager.transfer(apac_event, REGION_INTL)
+    assert result.status == "committed" and result.tags_moved == 3
+    assert await _where(apac_event) == {SHARD_INTL: (1, 3), SHARD_APAC_MENA: (0, 0)}
+    await _assert_no_prepared()
+
+
+async def test_transfer_idempotency_replay_mismatch_and_in_doubt(cluster, apac_event, token) -> None:
+    manager = TwoPhaseCommitManager(cluster=cluster)
+    key = f"idem-{token}-1"
+    first = await manager.transfer(apac_event, REGION_INTL, idempotency_key=key)
+    replay = await manager.transfer(apac_event, REGION_INTL, idempotency_key=key)
+    assert replay.gid == first.gid
+    assert replay.status == "committed"
+    assert replay.tags_moved == first.tags_moved
+
+    with pytest.raises(IdempotencyMismatchError):
+        await manager.transfer(apac_event, REGION_APAC_MENA, idempotency_key=key)
+
+    in_doubt_key = f"idem-{token}-2"
+    with pytest.raises(CoordinatorCrash):
+        await manager.transfer(apac_event, REGION_APAC_MENA, fail_at="after_decision", idempotency_key=in_doubt_key)
+    with pytest.raises(TransferInProgressError):
+        await manager.transfer(apac_event, REGION_APAC_MENA, idempotency_key=in_doubt_key)
+    actions = await manager.recover(min_age_seconds=0.0)
+    assert actions
+    after_recover = await manager.transfer(apac_event, REGION_APAC_MENA, idempotency_key=in_doubt_key)
+    assert after_recover.status == "committed"
+    await _assert_no_prepared()
+
+
+async def test_recover_respects_min_age_seconds(cluster, apac_event) -> None:
+    manager = TwoPhaseCommitManager(cluster=cluster)
+    with pytest.raises(CoordinatorCrash):
+        await manager.transfer(apac_event, REGION_INTL, fail_at="after_decision")
+    # Freshly prepared transaction should not be swept when min_age_seconds is large
+    assert await manager.recover(min_age_seconds=3600.0) == []
+    # Immediate recovery resolves it
+    actions = await manager.recover(min_age_seconds=0.0)
+    assert len(actions) == 2
+    await _assert_no_prepared()

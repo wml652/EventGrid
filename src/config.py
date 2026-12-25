@@ -71,6 +71,9 @@ class Settings:
     cluster_dir: Path
     pg_bin: Path | None
     trgm_threshold: float
+    admin_api_key: str | None = None
+    recovery_interval_s: float = 30.0
+    recovery_min_age_s: float = 10.0
 
     def node(self, name: str) -> NodeConfig:
         return self.nodes[name]
@@ -129,4 +132,7 @@ def get_settings() -> Settings:
         cluster_dir=Path(_env("EVENTGRID_CLUSTER_DIR", str(ROOT / ".pg_cluster"))),
         pg_bin=_discover_pg_bin(),
         trgm_threshold=float(_env("EVENTGRID_TRGM_THRESHOLD", "0.75")),
+        admin_api_key=os.environ.get("EVENTGRID_ADMIN_API_KEY") or None,
+        recovery_interval_s=float(_env("EVENTGRID_RECOVERY_INTERVAL_S", "30.0")),
+        recovery_min_age_s=float(_env("EVENTGRID_RECOVERY_MIN_AGE_S", "10.0")),
     )

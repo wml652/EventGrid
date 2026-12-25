@@ -3,6 +3,7 @@ from __future__ import annotations
 import pytest
 
 from src.api.queries import EventQuery, trending_tags_sql
+from src.benchmark.workloads import GROUP_BY_MONTH
 from src.config import COORDINATOR, SHARD_APAC_MENA, SHARD_INTL
 from src.db.explain import explain, summarize
 from src.db.pools import connection
@@ -70,6 +71,14 @@ async def test_trending_tags_aggregate_pushed_down() -> None:
         _, summary = await explain(conn, sql, [10])
     assert len(summary["remote_sql"]) == 2
     assert all("GROUP BY" in r and "count(*)" in r for r in summary["remote_sql"])
+
+
+async def test_monthly_histogram_aggregate_pushed_down() -> None:
+    async with connection(COORDINATOR) as conn:
+        _, summary = await explain(conn, GROUP_BY_MONTH)
+    assert summary["shards_scanned"] == sorted([SHARD_APAC_MENA, SHARD_INTL])
+    assert len(summary["remote_sql"]) == 2
+    assert all("GROUP BY" in r and "count(*)" in r and "start_month" in r for r in summary["remote_sql"])
 
 
 async def test_fdw_servers_configured() -> None:

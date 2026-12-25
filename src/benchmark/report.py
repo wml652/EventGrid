@@ -98,7 +98,34 @@ def render_markdown(results: dict[str, Any]) -> str:
     lines += ["", "Remote SQL pushed to each shard:", ""]
     for name, entry in cross["results"].items():
         lines.append(f"- `{name}`: `{entry['remote_sql'][0] if entry['remote_sql'] else 'n/a'}`")
-    lines += ["", "## 4. Fault tolerance (`shard_intl` stopped)", ""]
+    if results.get("remote_estimate"):
+        re_data = results["remote_estimate"]
+        lines += [
+            "",
+            "## 4. FDW `use_remote_estimate` comparison",
+            "",
+            f"{re_data['iterations']} iterations on coordinator (`true` vs `false`, restored to `true` after run).",
+            "",
+        ]
+        rows = []
+        true_res = re_data["results"].get("true", {})
+        false_res = re_data["results"].get("false", {})
+        for qname in true_res:
+            t_s = true_res[qname]
+            f_s = false_res.get(qname, {})
+            rows.append([
+                qname,
+                t_s.get("p50_ms"),
+                t_s.get("p95_ms"),
+                f_s.get("p50_ms"),
+                f_s.get("p95_ms"),
+                ", ".join(f_s.get("shards_scanned", [])),
+            ])
+        lines += _table(
+            ["Query", "remote_estimate=true P50 ms", "true P95 ms", "remote_estimate=false P50 ms", "false P95 ms", "Shards scanned (false)"],
+            rows,
+        )
+    lines += ["", "## 5. Fault tolerance (`shard_intl` stopped)", ""]
     if fault.get("skipped"):
         lines.append("Skipped.")
     else:

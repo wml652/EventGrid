@@ -222,19 +222,57 @@ async def bench_fault_tolerance() -> dict[str, Any]:
     }
 
 
+async def _set_remote_estimate(enabled: bool) -> None:
+    value = "true" if enabled else "false"
+    async with connection(COORDINATOR) as conn:
+        for server in (SHARD_INTL, SHARD_APAC_MENA):
+            await conn.execute(f"ALTER SERVER {server} OPTIONS (SET use_remote_estimate '{value}')")
+
+
+async def bench_remote_estimate(iterations: int) -> dict[str, Any]:
+    results: dict[str, Any] = {}
+    try:
+        for mode in ("true", "false"):
+            await _set_remote_estimate(mode == "true")
+            per_query: dict[str, Any] = {}
+            for region in (REGION_APAC_MENA, REGION_INTL):
+                params = (region, "hackathon", *WINDOW)
+                async with connection(COORDINATOR) as conn:
+                    stats = (await measure(conn, SHARD_LOCAL_QUERY, params, iterations)).as_dict()
+                    _, summary = await explain(conn, SHARD_LOCAL_QUERY, params)
+                per_query[f"shard_local_{region.lower()}"] = {
+                    **stats,
+                    "shards_scanned": summary["shards_scanned"],
+                }
+            async with connection(COORDINATOR) as conn:
+                stats = (await measure(conn, GROUP_BY_REGION_TYPE, (), max(20, iterations // 4), warmup=5)).as_dict()
+                _, summary = await explain(conn, GROUP_BY_REGION_TYPE)
+            per_query["group_by_region_type"] = {
+                **stats,
+                "shards_scanned": summary["shards_scanned"],
+                "pushed_down": all("GROUP BY" in s for s in summary["remote_sql"]),
+            }
+            results[mode] = per_query
+    finally:
+        await _set_remote_estimate(True)
+    return {"iterations": iterations, "results": results}
+
+
 async def run(args: argparse.Namespace) -> dict[str, Any]:
     results: dict[str, Any] = {}
-    print("[1/4] ingestion", flush=True)
+    print("[1/5] ingestion", flush=True)
     results["ingestion"] = await bench_ingestion(args.trials, args.records)
     results["environment"] = await environment()
-    print("[2/4] shard-local latency + pruning", flush=True)
+    print("[2/5] shard-local latency + pruning", flush=True)
     results["shard_local"] = await bench_shard_local(args.iterations)
-    print("[3/4] cross-shard aggregation", flush=True)
+    print("[3/5] cross-shard aggregation", flush=True)
     results["cross_shard"] = await bench_cross_shard(max(20, args.iterations // 4))
+    print("[4/5] FDW use_remote_estimate comparison", flush=True)
+    results["remote_estimate"] = await bench_remote_estimate(args.iterations)
     if args.skip_fault:
         results["fault_tolerance"] = {"skipped": True}
     else:
-        print("[4/4] fault tolerance", flush=True)
+        print("[5/5] fault tolerance", flush=True)
         results["fault_tolerance"] = await bench_fault_tolerance()
     return results
 
