@@ -74,6 +74,7 @@ class Settings:
     admin_api_key: str | None = None
     recovery_interval_s: float = 30.0
     recovery_min_age_s: float = 10.0
+    cors_origins: tuple[str, ...] = ("*",)
 
     def node(self, name: str) -> NodeConfig:
         return self.nodes[name]
@@ -135,4 +136,7 @@ def get_settings() -> Settings:
         admin_api_key=os.environ.get("EVENTGRID_ADMIN_API_KEY") or None,
         recovery_interval_s=float(_env("EVENTGRID_RECOVERY_INTERVAL_S", "30.0")),
         recovery_min_age_s=float(_env("EVENTGRID_RECOVERY_MIN_AGE_S", "10.0")),
+        cors_origins=tuple(
+            o.strip() for o in _env("EVENTGRID_CORS_ORIGINS", "*").split(",") if o.strip()
+        ) or ("*",),
     )

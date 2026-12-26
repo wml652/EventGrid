@@ -3,191 +3,554 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>EventGrid Console</title>
+<title>EventGrid — Distributed Event Discovery &amp; Cluster Console</title>
 <style>
 :root {
-  --bg: #f6f7f9; --panel: #ffffff; --ink: #14171c; --muted: #5d6573; --line: #e2e5ea;
-  --accent: #2f6fde; --intl: #2f6fde; --apac: #c2410c; --ok: #15803d; --warn: #b45309; --bad: #b91c1c;
-  --code: #f1f3f6; --chip: #eef2f8;
-}
-@media (prefers-color-scheme: dark) {
-  :root { --bg: #0f1216; --panel: #171b21; --ink: #e7eaee; --muted: #98a1ae; --line: #262c35;
-    --accent: #6ea0ff; --intl: #6ea0ff; --apac: #fb923c; --ok: #4ade80; --warn: #fbbf24; --bad: #f87171;
-    --code: #11151a; --chip: #1f2630; }
+  --bg: #0b1628;
+  --surface: #10233f;
+  --surface-2: #152c4e;
+  --surface-3: #0d1c34;
+  --border: #233b5f;
+  --ink: #e6edf7;
+  --muted: #94a6bf;
+  --accent: #16a6a1;
+  --accent-hover: #1bbcb6;
+  --accent-dim: rgba(22, 166, 161, 0.14);
+  --ok: #22c55e;
+  --warn: #f59e0b;
+  --bad: #ef4444;
+  --intl: #60a5fa;
+  --apac: #16a6a1;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 * { box-sizing: border-box; }
-body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
-header { display: flex; align-items: baseline; gap: 16px; padding: 18px 24px; border-bottom: 1px solid var(--line); background: var(--panel); flex-wrap: wrap; }
-header h1 { margin: 0; font-size: 18px; letter-spacing: .2px; }
-header .sub { color: var(--muted); }
-header .status { margin-left: auto; font-weight: 600; }
-main { display: grid; grid-template-columns: repeat(12, 1fr); gap: 16px; padding: 16px 24px 40px; max-width: 1500px; margin: 0 auto; }
-section { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px; min-width: 0; }
-section h2 { margin: 0 0 12px; font-size: 13px; text-transform: uppercase; letter-spacing: .6px; color: var(--muted); }
-.span-12 { grid-column: span 12; } .span-8 { grid-column: span 8; } .span-4 { grid-column: span 4; } .span-6 { grid-column: span 6; }
-@media (max-width: 1000px) { .span-8, .span-4, .span-6 { grid-column: span 12; } main { padding: 12px 16px; } }
-.nodes { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; }
-.node { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; }
-.node .name { font-weight: 600; display: flex; justify-content: space-between; gap: 8px; }
-.node .role { color: var(--muted); font-size: 12px; margin: 2px 0 6px; }
-.node .kv { font-size: 12px; color: var(--muted); }
-.dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: middle; }
-.up { background: var(--ok); } .down { background: var(--bad); } .degraded { background: var(--warn); }
-form.filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; align-items: end; }
-label { display: flex; flex-direction: column; font-size: 12px; color: var(--muted); gap: 3px; }
-input, select, button { font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; }
-button { background: var(--accent); color: #fff; border: none; cursor: pointer; font-weight: 600; }
-button.ghost { background: transparent; color: var(--accent); border: 1px solid var(--line); }
-.chips { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0; }
-.chip { background: var(--chip); border-radius: 999px; padding: 2px 10px; font-size: 12px; }
-.chip.scanned { outline: 2px solid var(--ok); }
-.chip.pruned { opacity: .55; text-decoration: line-through; }
-pre { background: var(--code); border: 1px solid var(--line); border-radius: 6px; padding: 10px; overflow: auto; font-size: 12px; max-height: 260px; margin: 6px 0 0; white-space: pre-wrap; word-break: break-word; }
-.table-wrap { overflow: auto; max-height: 420px; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 13.5px/1.45 "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+/* Topbar */
+header {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 12px 24px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  flex-wrap: wrap;
+}
+.brand { display: flex; flex-direction: column; }
+.brand h1 { margin: 0; font-size: 16px; font-weight: 700; letter-spacing: 0.3px; }
+.brand .sub { font-size: 11.5px; color: var(--muted); }
+.tabs { display: flex; gap: 4px; background: var(--bg); padding: 3px; border-radius: 7px; border: 1px solid var(--border); }
+.tab-btn {
+  background: transparent;
+  color: var(--muted);
+  border: none;
+  padding: 6px 14px;
+  border-radius: 5px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.tab-btn.active { background: var(--accent); color: #06131c; }
+.tab-btn:hover:not(.active) { color: var(--ink); }
+.cluster-pill {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 10px;
+  border-radius: 6px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  font-size: 12px;
+  font-weight: 600;
+}
+.dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; }
+.dot.up, .dot.healthy { background: var(--ok); }
+.dot.degraded { background: var(--warn); }
+.dot.down { background: var(--bad); }
+
+/* Layout */
+main { max-width: 1480px; margin: 0 auto; padding: 18px 24px 48px; }
+.tab-panel { display: none; }
+.tab-panel.active { display: block; }
+.grid { display: grid; grid-template-columns: repeat(12, 1fr); gap: 16px; }
+.span-12 { grid-column: span 12; }
+.span-9 { grid-column: span 9; }
+.span-8 { grid-column: span 8; }
+.span-6 { grid-column: span 6; }
+.span-4 { grid-column: span 4; }
+.span-3 { grid-column: span 3; }
+@media (max-width: 1080px) {
+  .span-9, .span-8, .span-6, .span-4, .span-3 { grid-column: span 12; }
+  main { padding: 14px; }
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 16px;
+  min-width: 0;
+}
+.card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.card h2 {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.7px;
+  color: var(--muted);
+}
+
+/* Controls */
+form.controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; margin-bottom: 12px; }
+label.field { display: flex; flex-direction: column; gap: 4px; font-size: 11.5px; color: var(--muted); font-weight: 500; }
+input[type="text"], input[type="search"], input[type="password"], input[type="number"], select {
+  background: var(--bg);
+  color: var(--ink);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 7px 10px;
+  font: inherit;
+  min-height: 33px;
+}
+input:focus, select:focus { outline: none; border-color: var(--accent); }
+.search-grow { flex: 1 1 240px; }
+button.btn {
+  background: var(--accent);
+  color: #06131c;
+  border: none;
+  border-radius: 6px;
+  padding: 7px 14px;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  min-height: 33px;
+}
+button.btn:hover { background: var(--accent-hover); }
+button.btn:disabled { opacity: 0.55; cursor: not-allowed; }
+button.btn-ghost {
+  background: transparent;
+  color: var(--ink);
+  border: 1px solid var(--border);
+}
+button.btn-ghost:hover { border-color: var(--accent); color: var(--accent); background: transparent; }
+
+/* Filter Chips */
+.chip-groups { display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; padding-top: 8px; border-top: 1px solid var(--border); }
+.chip-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.chip-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.6px; color: var(--muted); width: 92px; flex-shrink: 0; font-weight: 600; }
+.filter-chip {
+  background: var(--bg);
+  color: var(--muted);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 3px 10px;
+  font-size: 12px;
+  cursor: pointer;
+  font-weight: 500;
+}
+.filter-chip:hover { color: var(--ink); border-color: var(--accent); }
+.filter-chip.active { background: var(--accent-dim); color: var(--accent); border-color: var(--accent); font-weight: 600; }
+
+/* Inspector */
+details.inspector {
+  background: var(--surface-3);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  margin-bottom: 14px;
+}
+details.inspector summary {
+  list-style: none;
+  cursor: pointer;
+  padding: 9px 12px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 12px;
+}
+details.inspector summary::-webkit-details-marker { display: none; }
+.inspector-body { padding: 0 12px 12px; border-top: 1px solid var(--border); }
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 11.5px;
+  font-weight: 600;
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+.badge.scanned { border-color: var(--ok); color: var(--ok); }
+.badge.pruned { opacity: 0.65; text-decoration: line-through; color: var(--muted); }
+.badge.org { border-color: rgba(22, 166, 161, 0.45); color: var(--accent); background: var(--accent-dim); }
+.badge.cat { color: var(--ink); background: var(--surface-2); }
+.badge.INTL { color: var(--intl); border-color: rgba(96, 165, 250, 0.4); }
+.badge.APAC_MENA { color: var(--apac); border-color: rgba(22, 166, 161, 0.45); }
+
+pre.code {
+  background: #08111f;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 10px 12px;
+  margin: 10px 0 0;
+  overflow: auto;
+  max-height: 240px;
+  font: 12px/1.45 var(--mono);
+  color: #cbd8ec;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+/* Tables */
+.table-wrap { overflow: auto; max-height: 540px; border: 1px solid var(--border); border-radius: 6px; }
 table { width: 100%; border-collapse: collapse; font-size: 13px; }
-th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
-td.title { white-space: normal; min-width: 220px; }
-th { color: var(--muted); font-weight: 600; position: sticky; top: 0; background: var(--panel); }
-tr.pick { cursor: pointer; } tr.pick:hover { background: var(--chip); }
-.region { font-weight: 600; font-size: 12px; }
-.region.INTL { color: var(--intl); } .region.APAC_MENA { color: var(--apac); }
-.bars { display: flex; flex-direction: column; gap: 6px; }
-.bar { display: grid; grid-template-columns: 130px 1fr 52px; gap: 8px; align-items: center; font-size: 12px; }
-.bar .track { display: flex; height: 12px; border-radius: 3px; overflow: hidden; background: var(--chip); }
-.bar .i { background: var(--intl); } .bar .a { background: var(--apac); }
-.legend { font-size: 12px; color: var(--muted); margin-bottom: 8px; }
-.legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
-.legend .li::before { background: var(--intl); } .legend .la::before { background: var(--apac); }
-.muted { color: var(--muted); }
-.result { margin-top: 10px; }
-.ok-text { color: var(--ok); } .bad-text { color: var(--bad); } .warn-text { color: var(--warn); }
+th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+th {
+  background: var(--surface-2);
+  color: var(--muted);
+  font-size: 11.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  font-weight: 600;
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+tbody tr.pick { cursor: pointer; }
+tbody tr.pick:hover { background: var(--surface-2); }
+.ev-title { font-weight: 600; color: var(--ink); margin-bottom: 2px; }
+.ev-desc { font-size: 12px; color: var(--muted); max-width: 440px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.nowrap { white-space: nowrap; }
+
+/* Skeleton & Empty States */
+.skeleton {
+  height: 14px;
+  border-radius: 4px;
+  background: var(--surface-2);
+  opacity: 0.7;
+}
+.empty-state {
+  padding: 36px 20px;
+  text-align: center;
+  color: var(--muted);
+}
+.empty-state strong { display: block; color: var(--ink); margin-bottom: 4px; font-size: 14px; }
+
+/* Trending Bars */
+.bars { display: flex; flex-direction: column; gap: 8px; }
+.bar { display: grid; grid-template-columns: 110px 1fr 44px; gap: 8px; align-items: center; font-size: 12px; }
+.bar .track { display: flex; height: 10px; border-radius: 3px; overflow: hidden; background: var(--bg); border: 1px solid var(--border); }
+.bar .i { background: var(--intl); }
+.bar .a { background: var(--apac); }
+
+/* Node Cards */
+.nodes { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+.node-card { background: var(--surface-3); border: 1px solid var(--border); border-radius: 7px; padding: 11px 12px; }
+.node-card .top { display: flex; justify-content: space-between; font-weight: 600; margin-bottom: 3px; }
+.node-card .role { font-size: 11.5px; color: var(--muted); margin-bottom: 6px; }
+.node-card .kv { font-size: 11.5px; color: var(--muted); font-family: var(--mono); }
+
+/* Admin Metrics */
+.metrics-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin: 12px 0; }
+.metric-box { background: var(--surface-3); border: 1px solid var(--border); border-radius: 6px; padding: 10px 12px; }
+.metric-box .k { font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--muted); }
+.metric-box .v { font-size: 18px; font-weight: 700; color: var(--ink); font-family: var(--mono); margin-top: 2px; }
+.check-row { display: flex; gap: 16px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
+.check-row label { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; cursor: pointer; }
+.muted { color: var(--muted); font-size: 12px; }
+.ok-text { color: var(--ok); }
+.warn-text { color: var(--warn); }
+.bad-text { color: var(--bad); }
 </style>
 </head>
 <body>
 <header>
-  <h1>EventGrid</h1>
-  <span class="sub">Sharded PostgreSQL · LIST(region) → HASH(event_id) · postgres_fdw · 2PC · WAL replica</span>
-  <span class="status" id="cluster-status">…</span>
+  <div class="brand">
+    <h1>EventGrid</h1>
+    <span class="sub">Sharded PostgreSQL · LIST(region) → HASH(event_id) · postgres_fdw · 2PC · WAL Standby</span>
+  </div>
+  <nav class="tabs" role="tablist">
+    <button class="tab-btn active" data-tab="explorer" role="tab" aria-selected="true">Event Explorer</button>
+    <button class="tab-btn" data-tab="admin" role="tab" aria-selected="false">Admin Control Center</button>
+  </nav>
+  <div class="cluster-pill" id="cluster-pill">
+    <span class="dot" id="cluster-dot"></span>
+    <span id="cluster-status">Connecting…</span>
+  </div>
 </header>
+
 <main>
-  <section class="span-12">
-    <h2>Cluster nodes</h2>
-    <div class="nodes" id="nodes"></div>
+  <!-- TAB 1: EVENT EXPLORER -->
+  <section id="tab-explorer" class="tab-panel active">
+    <div class="grid">
+      <div class="card span-9">
+        <div class="card-header">
+          <h2>Event Explorer</h2>
+          <span class="muted" id="results-meta">Ready</span>
+        </div>
+
+        <form class="controls" id="filters">
+          <label class="field search-grow">
+            Search (title, description, tags, organization)
+            <input type="search" name="q" placeholder="e.g. AI hackathon, startup, Kubernetes, LUMS">
+          </label>
+          <label class="field">
+            City
+            <input type="text" name="city" placeholder="Lahore, Islamabad…" size="14">
+          </label>
+          <label class="field">
+            Country
+            <input type="text" name="country" placeholder="Pakistan, USA…" size="13">
+          </label>
+          <label class="field">
+            Organization
+            <input type="text" name="organization" placeholder="Google, LUMS…" size="14">
+          </label>
+          <label class="field">
+            Category
+            <select name="category">
+              <option value="">All categories</option>
+              <option value="startup_program">Startup Program</option>
+              <option value="hackathon">Hackathon</option>
+              <option value="conference">Conference</option>
+              <option value="workshop">Workshop</option>
+              <option value="meetup">Meetup</option>
+              <option value="summit">Summit</option>
+              <option value="bootcamp">Bootcamp</option>
+              <option value="datathon">Datathon</option>
+              <option value="webinar">Webinar</option>
+            </select>
+          </label>
+          <label class="field">
+            Region
+            <select name="region_group">
+              <option value="">Auto / All shards</option>
+              <option value="APAC_MENA">APAC_MENA</option>
+              <option value="INTL">INTL</option>
+            </select>
+          </label>
+          <label class="field">
+            Read Source
+            <select name="source">
+              <option value="coordinator">Coordinator FDW</option>
+              <option value="replica">Read Replica (APAC_MENA)</option>
+            </select>
+          </label>
+          <label class="field">
+            Plan Mode
+            <select name="analyze">
+              <option value="false">EXPLAIN</option>
+              <option value="true">EXPLAIN ANALYZE</option>
+            </select>
+          </label>
+          <button type="submit" class="btn">Search</button>
+          <button type="button" class="btn btn-ghost" id="reset-filters">Reset</button>
+        </form>
+
+        <div class="chip-groups">
+          <div class="chip-row" data-chip-group="location">
+            <span class="chip-label">Location</span>
+            <button type="button" class="filter-chip active" data-loc="">All</button>
+            <button type="button" class="filter-chip" data-country="Pakistan">Pakistan</button>
+            <button type="button" class="filter-chip" data-city="Lahore">Lahore</button>
+            <button type="button" class="filter-chip" data-city="Islamabad">Islamabad</button>
+            <button type="button" class="filter-chip" data-city="Karachi">Karachi</button>
+          </div>
+          <div class="chip-row" data-chip-group="organization">
+            <span class="chip-label">Organization</span>
+            <button type="button" class="filter-chip" data-org="Google">Google</button>
+            <button type="button" class="filter-chip" data-org="NIC Lahore">NIC Lahore</button>
+            <button type="button" class="filter-chip" data-org="LUMS">LUMS</button>
+            <button type="button" class="filter-chip" data-org="NUST">NUST</button>
+            <button type="button" class="filter-chip" data-org="UET Lahore">UET Lahore</button>
+          </div>
+          <div class="chip-row" data-chip-group="category">
+            <span class="chip-label">Category</span>
+            <button type="button" class="filter-chip" data-cat="startup_program">Startup Program</button>
+            <button type="button" class="filter-chip" data-cat="hackathon">Hackathon</button>
+            <button type="button" class="filter-chip" data-cat="conference">Conference</button>
+            <button type="button" class="filter-chip" data-cat="workshop">Workshop</button>
+          </div>
+        </div>
+
+        <details class="inspector" id="inspector" open>
+          <summary id="inspector-summary">
+            <strong>Distributed Query Inspector</strong>
+            <span class="muted">Run a query to inspect shard pruning and Remote SQL.</span>
+          </summary>
+          <div class="inspector-body" id="inspector-body"></div>
+        </details>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Event</th>
+                <th>Organization</th>
+                <th>Location</th>
+                <th>Category</th>
+                <th>Region</th>
+                <th>Link</th>
+              </tr>
+            </thead>
+            <tbody id="events-body"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card span-3">
+        <div class="card-header">
+          <h2>Trending Tags</h2>
+          <span class="muted">Cross-shard GROUP BY</span>
+        </div>
+        <div class="muted" style="margin-bottom:10px">
+          <span style="color:var(--intl);font-weight:600">INTL</span> &nbsp;/&nbsp;
+          <span style="color:var(--apac);font-weight:600">APAC_MENA</span>
+        </div>
+        <div class="bars" id="tags"></div>
+        <div id="tags-plan" class="muted" style="margin-top:10px;font-family:var(--mono);font-size:11px"></div>
+      </div>
+    </div>
   </section>
 
-  <section class="span-8">
-    <h2>Query router &amp; partition pruning</h2>
-    <form class="filters" id="filters">
-      <label>Region<select name="region_group"><option value="">all shards</option><option>INTL</option><option>APAC_MENA</option></select></label>
-      <label>Type<select name="event_type"><option value="">any</option><option>hackathon</option><option>conference</option><option>meetup</option><option>workshop</option><option>summit</option><option>bootcamp</option><option>datathon</option><option>webinar</option></select></label>
-      <label>Tag<input name="tag" placeholder="e.g. rust" size="10"></label>
-      <label>Search<input name="q" placeholder="title contains…" size="14"></label>
-      <label>Source<select name="source"><option value="coordinator">coordinator</option><option value="replica">read_replica</option></select></label>
-      <label>Analyze<select name="analyze"><option value="false">EXPLAIN</option><option value="true">EXPLAIN ANALYZE</option></select></label>
-      <button type="submit">Run query</button>
-    </form>
-    <div id="plan"></div>
-    <div class="table-wrap"><table id="events"></table></div>
-  </section>
+  <!-- TAB 2: ADMIN CONTROL CENTER -->
+  <section id="tab-admin" class="tab-panel">
+    <div class="grid">
+      <div class="card span-12">
+        <div class="card-header">
+          <h2>Admin Authentication &amp; Cluster Topology</h2>
+          <div style="display:flex;align-items:center;gap:8px">
+            <label class="field" style="flex-direction:row;align-items:center;gap:8px">
+              <span>Admin API Key</span>
+              <input type="password" id="admin-key" placeholder="X-API-Key (optional in local dev)" size="26">
+            </label>
+            <button type="button" class="btn btn-ghost" id="refresh-health">Refresh Health</button>
+          </div>
+        </div>
+        <div class="nodes" id="nodes"></div>
+      </div>
 
-  <section class="span-4">
-    <h2>Trending tags (cross-shard GROUP BY)</h2>
-    <div class="legend"><span class="li">INTL</span> &nbsp; <span class="la">APAC_MENA</span></div>
-    <div class="bars" id="tags"></div>
-    <div id="tags-plan" class="muted" style="margin-top:8px;font-size:12px"></div>
-  </section>
+      <div class="card span-6">
+        <div class="card-header">
+          <h2>One-Click Ingestion Runner</h2>
+          <span class="muted">Direct-to-shard ETL + SHA-256 / pg_trgm dedup</span>
+        </div>
+        <form id="ingest-form">
+          <div class="check-row">
+            <label><input type="checkbox" name="src_pakistan" checked> Pakistan Tech &amp; University Startups</label>
+            <label><input type="checkbox" name="src_global"> Global Tech Feeds (Devpost, MLH, confs.tech)</label>
+          </div>
+          <div class="controls" style="margin-bottom:8px">
+            <label class="field">
+              Synthetic Events (optional)
+              <input type="number" name="synthetic_count" value="0" min="0" max="50000" style="width:140px">
+            </label>
+            <button type="submit" class="btn" id="run-ingest-btn">Run Ingestion</button>
+          </div>
+        </form>
+        <div class="metrics-strip" id="ingest-metrics" style="display:none"></div>
+        <pre class="code" id="ingest-result">Select one or more feeds and click Run Ingestion.</pre>
+      </div>
 
-  <section class="span-6">
-    <h2>Two-phase commit region transfer</h2>
-    <p class="muted" style="margin-top:0">Click a row in the query results to pick an event, then move it between shards atomically.</p>
-    <form class="filters" id="transfer">
-      <label>Event ID<input name="event_id" size="38" required></label>
-      <label>Target<select name="target_region"><option>APAC_MENA</option><option>INTL</option></select></label>
-      <label>Fault injection<select name="simulate_failure"><option value="">none</option><option value="before_prepare">before_prepare</option><option value="after_prepare_source">after_prepare_source</option><option value="after_prepare_all">after_prepare_all</option><option value="after_decision">after_decision (in-doubt)</option></select></label>
-      <label>Admin API Key<input type="password" id="admin-key" placeholder="optional" size="16"></label>
-      <button type="submit">Transfer</button>
-      <button type="button" class="ghost" id="recover">Recover in-doubt</button>
-    </form>
-    <pre id="transfer-result">No transfer yet.</pre>
-  </section>
+      <div class="card span-6">
+        <div class="card-header">
+          <h2>Two-Phase Commit (2PC) Region Transfer</h2>
+          <span class="muted">Atomic move with Idempotency-Key &amp; recovery</span>
+        </div>
+        <p class="muted" style="margin-top:0">Click any event row in Event Explorer to populate its Event ID, or paste a UUID below.</p>
+        <form class="controls" id="transfer">
+          <label class="field" style="flex:1 1 260px">
+            Event ID
+            <input type="text" name="event_id" placeholder="UUID" required>
+          </label>
+          <label class="field">
+            Target Region
+            <select name="target_region">
+              <option value="APAC_MENA">APAC_MENA</option>
+              <option value="INTL">INTL</option>
+            </select>
+          </label>
+          <label class="field">
+            Fault Injection
+            <select name="simulate_failure">
+              <option value="">None (commit)</option>
+              <option value="before_prepare">before_prepare</option>
+              <option value="after_prepare_source">after_prepare_source</option>
+              <option value="after_prepare_all">after_prepare_all</option>
+              <option value="after_decision">after_decision (in-doubt)</option>
+            </select>
+          </label>
+          <button type="submit" class="btn">Transfer</button>
+          <button type="button" class="btn btn-ghost" id="recover">Recover In-Doubt</button>
+        </form>
+        <pre class="code" id="transfer-result">No transfer executed yet.</pre>
+      </div>
 
-  <section class="span-6">
-    <h2>Scrape audit log</h2>
-    <div class="table-wrap"><table id="audit"></table></div>
+      <div class="card span-12">
+        <div class="card-header">
+          <h2>Scrape Audit Log</h2>
+          <span class="muted">coordinator.scrape_audit_logs</span>
+        </div>
+        <div class="table-wrap" style="max-height:280px">
+          <table>
+            <thead>
+              <tr>
+                <th>Timestamp</th>
+                <th>Target Domain</th>
+                <th>Fetched</th>
+                <th>Merged</th>
+                <th>Routing (ms)</th>
+                <th>INTL</th>
+                <th>APAC_MENA</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="audit"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
   </section>
 </main>
+
 <script>
 const $ = (id) => document.getElementById(id);
 const esc = (v) => String(v ?? "").replace(/[&<>"]/g, (c) => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
-const fmtDate = (v) => v ? new Date(v).toISOString().slice(0, 10) : "";
+const fmtDate = (v) => v ? new Date(v).toISOString().slice(0, 10) : "—";
 
-async function getJSON(url, opts) {
-  const res = await fetch(url, opts);
-  const body = await res.json().catch(() => ({}));
-  return { ok: res.ok, status: res.status, body };
-}
+// Tab navigation
+document.querySelectorAll(".tab-btn").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".tab-btn").forEach((b) => {
+      b.classList.toggle("active", b === btn);
+      b.setAttribute("aria-selected", b === btn ? "true" : "false");
+    });
+    document.querySelectorAll(".tab-panel").forEach((p) => p.classList.toggle("active", p.id === "tab-" + btn.dataset.tab));
+  });
+});
 
-async function loadHealth() {
-  const { body } = await getJSON("/cluster/health");
-  const s = $("cluster-status");
-  s.textContent = `${body.status ?? "unknown"} · ${body.nodes_up ?? 0}/${body.nodes_total ?? 5} nodes`;
-  s.className = "status " + (body.status === "healthy" ? "ok-text" : body.status === "degraded" ? "warn-text" : "bad-text");
-  $("nodes").innerHTML = (body.nodes || []).map((n) => {
-    const rows = n.rows ? Object.entries(n.rows).map(([k, v]) => `${k}: ${v.toLocaleString()}`).join(" · ") : "";
-    const rep = (n.replication || []).map((r) => `WAL → ${esc(r.application_name)} ${esc(r.state)} · lag ${r.lag_bytes ?? 0} B`).join("<br>");
-    const sb = n.standby ? `replay age ${n.standby.replay_age_s == null ? "n/a" : n.standby.replay_age_s.toFixed(1) + "s"}` : "";
-    const subs = (n.subscriptions || []).map((x) => `${esc(x.subname)} ${x.active ? "active" : "idle"}`).join(", ");
-    return `<div class="node"><div class="name"><span><span class="dot ${esc(n.status)}"></span>${esc(n.node)}</span><span class="muted">:${n.port}</span></div>
-      <div class="role">${esc(n.role)}</div>
-      <div class="kv">${n.status === "up" ? `PG ${esc(n.version)} · ${n.in_recovery ? "standby" : "primary"} · ${n.latency_ms} ms` : esc(n.error || n.status)}</div>
-      ${rows ? `<div class="kv">${rows}</div>` : ""}${rep ? `<div class="kv">${rep}</div>` : ""}${sb ? `<div class="kv">${sb}</div>` : ""}${subs ? `<div class="kv">logical: ${subs}</div>` : ""}</div>`;
-  }).join("");
-  const logs = body.scrape_audit_logs || [];
-  $("audit").innerHTML = `<tr><th>When</th><th>Target</th><th>Fetched</th><th>Merged</th><th>Routing ms</th><th>INTL</th><th>APAC</th><th>Status</th></tr>` +
-    logs.map((l) => `<tr><td>${esc(String(l.executed_at).slice(0, 19).replace("T", " "))}</td><td>${esc(l.target_domain)}</td><td>${l.records_fetched}</td><td>${l.duplicates_merged}</td><td>${Number(l.shard_routing_ms).toFixed(1)}</td><td>${l.rows_intl}</td><td>${l.rows_apac_mena}</td><td>${esc(l.status)}</td></tr>`).join("");
-}
-
-function renderPlan(summary, sql) {
-  if (!summary) { $("plan").innerHTML = ""; return; }
-  const shards = ["shard_intl", "shard_apac_mena"];
-  const chips = summary.shards_scanned && summary.shards_scanned[0] === "read_replica"
-    ? `<span class="chip scanned">read_replica</span>`
-    : shards.map((s) => `<span class="chip ${summary.shards_scanned.includes(s) ? "scanned" : "pruned"}">${s}</span>`).join("");
-  const timing = summary.execution_ms != null ? ` · executed in ${summary.execution_ms.toFixed(2)} ms (planning ${summary.planning_ms.toFixed(2)} ms)` : "";
-  $("plan").innerHTML = `<div class="chips">${chips}</div>
-    <div class="muted" style="font-size:12px">top node: ${esc(summary.top_node || "")}${timing}</div>
-    <pre>${esc(sql)}\n\n${(summary.remote_sql || []).map((r, i) => `-- remote #${i + 1}\n${r}`).map(esc).join("\n\n")}</pre>`;
-}
-
-async function runQuery(ev) {
-  if (ev) ev.preventDefault();
-  const fd = new FormData($("filters"));
-  const params = new URLSearchParams();
-  for (const [k, v] of fd.entries()) if (v) params.set(k, v);
-  if (params.get("source") === "replica" && !params.get("region_group")) params.set("region_group", "APAC_MENA");
-  params.set("limit", "50");
-  params.set("explain", "true");
-  const { ok, body } = await getJSON("/events?" + params);
-  if (!ok) { $("plan").innerHTML = `<pre class="bad-text">${esc(body.detail || "query failed")}</pre>`; $("events").innerHTML = ""; return; }
-  renderPlan(body.query_plan_summary, body.sql);
-  $("events").innerHTML = `<tr><th>Start</th><th>Region</th><th>Title</th><th>Type</th><th>Platform</th><th>Location</th></tr>` +
-    body.events.map((e) => `<tr class="pick" data-id="${esc(e.event_id)}" data-region="${esc(e.region_group)}"><td>${fmtDate(e.start_at)}</td><td class="region ${esc(e.region_group)}">${esc(e.region_group)}</td><td class="title">${esc(e.title)}</td><td>${esc(e.event_type)}</td><td>${esc(e.platform_code)}</td><td>${esc(e.city || "")}${e.country ? ", " + esc(e.country) : ""}</td></tr>`).join("");
-  document.querySelectorAll("tr.pick").forEach((tr) => tr.addEventListener("click", () => {
-    const f = $("transfer");
-    f.event_id.value = tr.dataset.id;
-    f.target_region.value = tr.dataset.region === "INTL" ? "APAC_MENA" : "INTL";
-  }));
-}
-
-async function loadTags() {
-  const { body } = await getJSON("/analytics/trending-tags?limit=14&explain=true");
-  const tags = body.tags || [];
-  const max = Math.max(1, ...tags.map((t) => t.events));
-  $("tags").innerHTML = tags.map((t) => `<div class="bar"><span>${esc(t.tag)}</span><div class="track" title="INTL ${t.intl} · APAC_MENA ${t.apac_mena}"><div class="i" style="width:${(t.intl / max) * 100}%"></div><div class="a" style="width:${(t.apac_mena / max) * 100}%"></div></div><span>${t.events.toLocaleString()}</span></div>`).join("");
-  const s = body.query_plan_summary;
-  if (s) $("tags-plan").textContent = `scanned: ${s.shards_scanned.join(", ")} · remote queries: ${s.remote_sql.length}`;
-}
-
+// Admin API Key persistence
 const adminKeyEl = $("admin-key");
 adminKeyEl.value = sessionStorage.getItem("eventgrid_admin_key") || "";
 adminKeyEl.addEventListener("input", () => sessionStorage.setItem("eventgrid_admin_key", adminKeyEl.value));
@@ -197,7 +560,253 @@ function adminHeaders(extra = {}) {
   return h;
 }
 
+async function getJSON(url, opts) {
+  const res = await fetch(url, opts);
+  const body = await res.json().catch(() => ({}));
+  return { ok: res.ok, status: res.status, body };
+}
+
+function renderSkeletonRows() {
+  $("events-body").innerHTML = Array.from({ length: 6 }, () =>
+    `<tr><td><div class="skeleton" style="width:76px"></div></td>
+     <td><div class="skeleton" style="width:260px"></div></td>
+     <td><div class="skeleton" style="width:110px"></div></td>
+     <td><div class="skeleton" style="width:110px"></div></td>
+     <td><div class="skeleton" style="width:84px"></div></td>
+     <td><div class="skeleton" style="width:70px"></div></td>
+     <td><div class="skeleton" style="width:46px"></div></td></tr>`
+  ).join("");
+}
+
+function renderInspector(body) {
+  const s = body.query_plan_summary;
+  if (!s) {
+    $("inspector-summary").innerHTML = `<strong>Distributed Query Inspector</strong><span class="muted">Served by ${esc(body.served_by)} (EXPLAIN skipped)</span>`;
+    $("inspector-body").innerHTML = "";
+    return;
+  }
+  const shards = ["shard_intl", "shard_apac_mena"];
+  const scanned = s.shards_scanned || [];
+  const chips = scanned[0] === "read_replica"
+    ? `<span class="badge scanned">read_replica</span><span class="badge pruned">shard_intl</span>`
+    : shards.map((sh) => `<span class="badge ${scanned.includes(sh) ? "scanned" : "pruned"}">${sh}</span>`).join("");
+  const timing = s.execution_ms != null
+    ? `<span class="badge">exec ${s.execution_ms.toFixed(2)} ms · plan ${s.planning_ms.toFixed(2)} ms</span>`
+    : "";
+  const inferred = body.inferred_region ? `<span class="badge">region: ${esc(body.inferred_region)}</span>` : "";
+  $("inspector-summary").innerHTML = `
+    <strong>Distributed Query Inspector</strong>
+    <span class="badge">served_by: ${esc(body.served_by)}</span>
+    ${inferred}
+    ${chips}
+    ${timing}
+  `;
+  const remotes = (s.remote_sql || []).map((r, i) => `-- remote shard query #${i + 1}\n${r}`).join("\n\n");
+  $("inspector-body").innerHTML = `
+    <div class="muted" style="margin-top:8px">Top plan node: <code>${esc(s.top_node || s.note || "n/a")}</code> · Subplans removed: <code>${s.subplans_removed ?? 0}</code></div>
+    <pre class="code">${esc(body.sql)}${remotes ? "\n\n" + esc(remotes) : ""}</pre>
+  `;
+}
+
+async function runQuery(ev) {
+  if (ev) ev.preventDefault();
+  renderSkeletonRows();
+  const fd = new FormData($("filters"));
+  const params = new URLSearchParams();
+  for (const [k, v] of fd.entries()) {
+    if (v && String(v).trim()) params.set(k, String(v).trim());
+  }
+  if (params.get("source") === "replica" && !params.get("region_group") && !params.get("country") && !params.get("city")) {
+    params.set("region_group", "APAC_MENA");
+  }
+  params.set("limit", "50");
+  params.set("explain", "true");
+
+  const t0 = performance.now();
+  const { ok, status, body } = await getJSON("/events?" + params);
+  const elapsed = (performance.now() - t0).toFixed(1);
+
+  if (!ok) {
+    $("results-meta").textContent = `Error HTTP ${status}`;
+    $("inspector-summary").innerHTML = `<strong class="bad-text">Query Error (HTTP ${status})</strong>`;
+    $("inspector-body").innerHTML = `<pre class="code bad-text">${esc(body.detail || "Query failed")}</pre>`;
+    $("events-body").innerHTML = `<tr><td colspan="7"><div class="empty-state"><strong>Query failed</strong>${esc(body.detail || "")}</div></td></tr>`;
+    return;
+  }
+
+  $("results-meta").textContent = `${body.count} event${body.count === 1 ? "" : "s"} · ${elapsed} ms`;
+  renderInspector(body);
+
+  if (!body.events || body.events.length === 0) {
+    $("events-body").innerHTML = `<tr><td colspan="7"><div class="empty-state"><strong>No matching events</strong>Try broadening your filters or ingesting Pakistan &amp; global feeds from Admin Control Center.</div></td></tr>`;
+    return;
+  }
+
+  $("events-body").innerHTML = body.events.map((e) => {
+    const loc = [e.city, e.country].filter(Boolean).join(", ") || (e.is_online ? "Online" : "—");
+    const link = e.source_url ? `<a href="${esc(e.source_url)}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()">Register</a>` : `<span class="muted">—</span>`;
+    return `<tr class="pick" data-id="${esc(e.event_id)}" data-region="${esc(e.region_group)}" title="Click to select for 2PC transfer">
+      <td class="nowrap">${fmtDate(e.start_at)}</td>
+      <td><div class="ev-title">${esc(e.title)}</div>${e.description ? `<div class="ev-desc">${esc(e.description)}</div>` : ""}</td>
+      <td><span class="badge org">${esc(e.organization || e.host_domain)}</span></td>
+      <td class="nowrap">${esc(loc)}</td>
+      <td class="nowrap"><span class="badge cat">${esc(e.event_type)}</span></td>
+      <td class="nowrap"><span class="badge ${esc(e.region_group)}">${esc(e.region_group)}</span></td>
+      <td class="nowrap">${link}</td>
+    </tr>`;
+  }).join("");
+
+  document.querySelectorAll("tr.pick").forEach((tr) => tr.addEventListener("click", () => {
+    const f = $("transfer");
+    f.event_id.value = tr.dataset.id;
+    f.target_region.value = tr.dataset.region === "INTL" ? "APAC_MENA" : "INTL";
+  }));
+}
+
+// Quick-filter chips
+function setActiveChip(groupEl, targetBtn) {
+  groupEl.querySelectorAll(".filter-chip").forEach((c) => c.classList.toggle("active", c === targetBtn));
+}
+document.querySelectorAll(".chip-row[data-chip-group='location'] .filter-chip").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    const form = $("filters");
+    setActiveChip(btn.parentElement, btn);
+    form.city.value = btn.dataset.city || "";
+    form.country.value = btn.dataset.country || "";
+    form.region_group.value = "";
+    runQuery();
+  });
+});
+document.querySelectorAll(".chip-row[data-chip-group='organization'] .filter-chip").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    const form = $("filters");
+    const wasActive = btn.classList.contains("active");
+    setActiveChip(btn.parentElement, wasActive ? null : btn);
+    form.organization.value = wasActive ? "" : btn.dataset.org;
+    runQuery();
+  });
+});
+document.querySelectorAll(".chip-row[data-chip-group='category'] .filter-chip").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    const form = $("filters");
+    const wasActive = btn.classList.contains("active");
+    setActiveChip(btn.parentElement, wasActive ? null : btn);
+    form.category.value = wasActive ? "" : btn.dataset.cat;
+    runQuery();
+  });
+});
+$("reset-filters").addEventListener("click", () => {
+  $("filters").reset();
+  document.querySelectorAll(".filter-chip").forEach((c) => c.classList.remove("active"));
+  const allLoc = document.querySelector(".chip-row[data-chip-group='location'] .filter-chip[data-loc='']");
+  if (allLoc) allLoc.classList.add("active");
+  runQuery();
+});
+
+async function loadTags() {
+  const { ok, body } = await getJSON("/analytics/trending-tags?limit=12&explain=true");
+  if (!ok) return;
+  const tags = body.tags || [];
+  const max = Math.max(1, ...tags.map((t) => t.events));
+  $("tags").innerHTML = tags.map((t) =>
+    `<div class="bar">
+      <span class="nowrap" style="overflow:hidden;text-overflow:ellipsis" title="${esc(t.tag)}">${esc(t.tag)}</span>
+      <div class="track" title="INTL ${t.intl} · APAC_MENA ${t.apac_mena}">
+        <div class="i" style="width:${(t.intl / max) * 100}%"></div>
+        <div class="a" style="width:${(t.apac_mena / max) * 100}%"></div>
+      </div>
+      <span style="text-align:right;font-family:var(--mono)">${t.events.toLocaleString()}</span>
+    </div>`
+  ).join("");
+  const s = body.query_plan_summary;
+  if (s) $("tags-plan").textContent = `scanned: ${s.shards_scanned.join(", ")} · remote_sql: ${s.remote_sql.length}`;
+}
+
+async function loadHealth() {
+  const { body } = await getJSON("/cluster/health");
+  const st = body.status || "down";
+  $("cluster-dot").className = "dot " + st;
+  $("cluster-status").textContent = `${st} · ${body.nodes_up ?? 0}/${body.nodes_total ?? 5} nodes`;
+
+  $("nodes").innerHTML = (body.nodes || []).map((n) => {
+    const rows = n.rows ? Object.entries(n.rows).map(([k, v]) => `${k}: ${v.toLocaleString()}`).join(" · ") : "";
+    const rep = (n.replication || []).map((r) => `WAL → ${esc(r.application_name)} ${esc(r.state)} (${r.lag_bytes ?? 0} B)`).join("<br>");
+    const sb = n.standby ? `replay age: ${n.standby.replay_age_s == null ? "n/a" : n.standby.replay_age_s.toFixed(1) + "s"}` : "";
+    const subs = (n.subscriptions || []).map((x) => `${esc(x.subname)}: ${x.active ? "active" : "idle"}`).join(", ");
+    return `<div class="node-card">
+      <div class="top"><span><span class="dot ${esc(n.status)}"></span> ${esc(n.node)}</span><span class="muted">:${n.port}</span></div>
+      <div class="role">${esc(n.role)}</div>
+      <div class="kv">${n.status === "up" ? `PG ${esc(n.version)} · ${n.in_recovery ? "standby" : "primary"} · ${n.latency_ms} ms` : esc(n.error || n.status)}</div>
+      ${rows ? `<div class="kv">${rows}</div>` : ""}
+      ${rep ? `<div class="kv">${rep}</div>` : ""}
+      ${sb ? `<div class="kv">${sb}</div>` : ""}
+      ${subs ? `<div class="kv">logical: ${subs}</div>` : ""}
+    </div>`;
+  }).join("");
+
+  const logs = body.scrape_audit_logs || [];
+  $("audit").innerHTML = logs.length
+    ? logs.map((l) => `<tr>
+        <td class="nowrap">${esc(String(l.executed_at).slice(0, 19).replace("T", " "))}</td>
+        <td>${esc(l.target_domain)}</td>
+        <td>${l.records_fetched}</td>
+        <td>${l.duplicates_merged}</td>
+        <td>${Number(l.shard_routing_ms).toFixed(1)}</td>
+        <td>${l.rows_intl}</td>
+        <td>${l.rows_apac_mena}</td>
+        <td><span class="badge">${esc(l.status)}</span></td>
+      </tr>`).join("")
+    : `<tr><td colspan="8" class="muted" style="text-align:center">No audit logs recorded yet.</td></tr>`;
+}
+
+// Admin Ingestion Runner
+$("ingest-form").addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  const fd = new FormData(ev.target);
+  const sources = [];
+  if (fd.get("src_pakistan")) sources.push("pakistan");
+  if (fd.get("src_global")) sources.push("global");
+  const synthetic_count = Math.max(0, parseInt(fd.get("synthetic_count") || "0", 10) || 0);
+  if (!sources.length && !synthetic_count) {
+    $("ingest-result").textContent = "Select at least one source or specify synthetic_count > 0.";
+    return;
+  }
+  const btn = $("run-ingest-btn");
+  btn.disabled = true;
+  btn.textContent = "Ingesting…";
+  $("ingest-result").textContent = "Running direct-to-shard ETL and deduplication…";
+  try {
+    const { ok, status, body } = await getJSON("/admin/ingest", {
+      method: "POST",
+      headers: adminHeaders({ "Content-Type": "application/json" }),
+      body: JSON.stringify({ sources, synthetic_count }),
+    });
+    if (ok) {
+      const sc = body.shard_counts || {};
+      $("ingest-metrics").style.display = "grid";
+      $("ingest-metrics").innerHTML = `
+        <div class="metric-box"><div class="k">Fetched</div><div class="v">${body.fetched}</div></div>
+        <div class="metric-box"><div class="k">Inserted</div><div class="v">${body.inserted}</div></div>
+        <div class="metric-box"><div class="k">Duplicates Merged</div><div class="v">${body.duplicates_merged}</div></div>
+        <div class="metric-box"><div class="k">Duration</div><div class="v">${body.duration_ms} ms</div></div>
+        <div class="metric-box"><div class="k">shard_apac_mena</div><div class="v">${(sc.shard_apac_mena ?? 0).toLocaleString()}</div></div>
+        <div class="metric-box"><div class="k">shard_intl</div><div class="v">${(sc.shard_intl ?? 0).toLocaleString()}</div></div>
+        <div class="metric-box"><div class="k">read_replica</div><div class="v">${(sc.read_replica ?? 0).toLocaleString()}</div></div>
+      `;
+    }
+    $("ingest-result").textContent = `HTTP ${status}\n` + JSON.stringify(body, null, 2);
+    loadHealth();
+    loadTags();
+    runQuery();
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Run Ingestion";
+  }
+});
+
+// 2PC Transfer & Recover
 $("filters").addEventListener("submit", runQuery);
+$("refresh-health").addEventListener("click", loadHealth);
 $("transfer").addEventListener("submit", async (ev) => {
   ev.preventDefault();
   const fd = new FormData(ev.target);
@@ -210,7 +819,8 @@ $("transfer").addEventListener("submit", async (ev) => {
     body: JSON.stringify(payload),
   });
   $("transfer-result").textContent = `HTTP ${status}\n` + JSON.stringify(body, null, 2);
-  loadHealth(); loadTags();
+  loadHealth();
+  loadTags();
 });
 $("recover").addEventListener("click", async () => {
   const { status, body } = await getJSON("/cluster/recover", { method: "POST", headers: adminHeaders() });
@@ -218,8 +828,10 @@ $("recover").addEventListener("click", async () => {
   loadHealth();
 });
 
-loadHealth(); loadTags(); runQuery();
-setInterval(loadHealth, 10000);
+loadHealth();
+loadTags();
+runQuery();
+setInterval(loadHealth, 15000);
 </script>
 </body>
 </html>

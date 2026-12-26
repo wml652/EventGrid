@@ -67,6 +67,30 @@ def guess_country(text: str | None) -> str | None:
     return None
 
 
+PAKISTAN_CITIES = frozenset(
+    c.lower()
+    for c in (
+        "Lahore", "Karachi", "Islamabad", "Rawalpindi", "Faisalabad",
+        "Peshawar", "Multan", "Quetta", "Sialkot", "Gujranwala", "Hyderabad", "Bahawalpur",
+    )
+)
+
+
+def infer_region_for_filter(
+    region_group: str | None = None,
+    country: str | None = None,
+    city: str | None = None,
+) -> str | None:
+    if region_group:
+        return region_group
+    normalized_country = normalize_country(country)
+    if normalized_country and normalized_country.lower() in APAC_MENA_COUNTRIES:
+        return REGION_APAC_MENA
+    if city and city.strip().lower() in PAKISTAN_CITIES:
+        return REGION_APAC_MENA
+    return None
+
+
 def shard_for_region(region_group: str) -> str:
     try:
         return SHARD_FOR_REGION[region_group]

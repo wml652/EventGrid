@@ -204,3 +204,60 @@ async def test_admin_endpoints_enforce_api_key_when_configured(monkeypatch, clus
     finally:
         monkeypatch.delenv("EVENTGRID_ADMIN_API_KEY", raising=False)
         get_settings.cache_clear()
+
+
+async def test_admin_ingest_and_granular_pakistan_filtering(monkeypatch) -> None:
+    from src.api.main import app
+
+    monkeypatch.setenv("EVENTGRID_ADMIN_API_KEY", "ingest-secret-key")
+    get_settings.cache_clear()
+    try:
+        async with app.router.lifespan_context(app):
+            transport = httpx.ASGITransport(app=app)
+            async with httpx.AsyncClient(transport=transport, base_url="http://eventgrid.test") as client:
+                # 401 without API key when configured
+                unauth = await client.post("/admin/ingest", json={"sources": ["pakistan"], "synthetic_count": 0})
+                assert unauth.status_code == 401
+
+                # 200 with valid API key; ingests curated Pakistan events into shard_apac_mena
+                ingested = await client.post(
+                    "/admin/ingest",
+                    json={"sources": ["pakistan"], "synthetic_count": 0},
+                    headers={"X-API-Key": "ingest-secret-key"},
+                )
+                assert ingested.status_code == 200
+                payload = ingested.json()
+                assert payload["fetched"] >= 20
+                assert payload["inserted_or_updated"] == payload["fetched"]
+                assert payload["duration_ms"] >= 0
+                assert payload["shard_counts"]["shard_apac_mena"] >= 20
+
+                # Smart shard pruning: city=Lahore automatically prunes shard_intl
+                lahore = await client.get("/events", params={"city": "Lahore", "explain": True, "limit": 50})
+                assert lahore.status_code == 200
+                lahore_body = lahore.json()
+                assert lahore_body["count"] >= 1
+                assert all("lahore" in (e["city"] or "").lower() for e in lahore_body["events"])
+                assert lahore_body["inferred_region"] == "APAC_MENA"
+                assert lahore_body["query_plan_summary"]["shards_scanned"] == [SHARD_APAC_MENA]
+                assert lahore_body["query_plan_summary"]["shards_pruned"] == [SHARD_INTL]
+
+                # Organization filter: Google returns only Google/GDG events
+                google = await client.get("/events", params={"organization": "Google", "limit": 50})
+                assert google.status_code == 200
+                google_body = google.json()
+                assert google_body["count"] >= 1
+                assert all(
+                    "google" in (e.get("organization") or "").lower() or "gdg" in (e.get("host_domain") or "").lower()
+                    for e in google_body["events"]
+                )
+
+                # Category filter: startup_program returns university/incubator startup programs
+                startups = await client.get("/events", params={"category": "startup_program", "limit": 50})
+                assert startups.status_code == 200
+                startups_body = startups.json()
+                assert startups_body["count"] >= 1
+                assert all(e["event_type"] == "startup_program" for e in startups_body["events"])
+    finally:
+        monkeypatch.delenv("EVENTGRID_ADMIN_API_KEY", raising=False)
+        get_settings.cache_clear()

@@ -9,7 +9,9 @@ from pydantic import BaseModel, Field, field_validator
 from src.db.routing import classify_region, normalize_country
 from src.scraper.fingerprint import event_id_for, fingerprint, host_domain, normalize_title, org_id_for
 
-EVENT_TYPES = ("hackathon", "conference", "meetup", "workshop", "summit", "bootcamp", "webinar", "datathon")
+EVENT_TYPES = (
+    "hackathon", "conference", "meetup", "workshop", "summit", "bootcamp", "webinar", "datathon", "startup_program"
+)
 
 
 class RawEvent(BaseModel):
